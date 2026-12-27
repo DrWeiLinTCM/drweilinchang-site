@@ -65,4 +65,4 @@ references:
 
 3. 手肘痛用對側的『曲後穴』治療，則是楊維傑醫師的經驗用穴
 
-4. 膏肓痛的原因有許多，其一就是來自頸部引起的，可以參考我過去寫的文章： [https://www.facebook.com/share/p/1JEeSx1zUX/](https://www.facebook.com/share/p/1JEeSx1zUX/)
+4. 膏肓痛的原因有許多，其一就是來自頸部引起的，可以參考我過去寫的文章： [膏肓痛可能來自頸部（站內文章）](/cases/gaohuang-neck-acupotomy/)（[臉書原文](https://www.facebook.com/share/p/1JEeSx1zUX/)）
