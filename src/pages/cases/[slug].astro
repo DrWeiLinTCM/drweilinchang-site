@@ -6,6 +6,7 @@ import LikeButton from '@/components/LikeButton.astro';
 import ArticleCover from '@/components/ArticleCover.astro';
 import ArticleReferences from '@/components/ArticleReferences.astro';
 import CopyrightNotice from '@/components/CopyrightNotice.astro';
+import RelatedPosts from '@/components/RelatedPosts.astro';
 import { SITE } from '@/config';
 export async function getStaticPaths() {
   const posts = await getCollection('cases', ({ data }) => !data.draft);
@@ -15,7 +16,7 @@ const { post } = Astro.props as { post: CollectionEntry<'cases'> };
 const { Content } = await render(post);
 const fmt = (d: Date) => d.toLocaleDateString('zh-TW', { year:'numeric', month:'long', day:'numeric' });
 ---
-<Base title={post.data.title} description={post.data.description} type="article" publishDate={post.data.publishDate} updatedDate={post.data.updatedDate} image={post.data.cover}>
+<Base title={post.data.title} description={post.data.description} type="article" publishDate={post.data.publishDate} updatedDate={post.data.updatedDate} image={post.data.cover} tags={post.data.tags} section="cases">
   <article class="section">
     <div class="wrap wrap-narrow">
       <header class="article-header">
@@ -35,6 +36,7 @@ const fmt = (d: Date) => d.toLocaleDateString('zh-TW', { year:'numeric', month:'
         <div class="article-tags">{post.data.tags.map((t) => <a href={`/cases/tag/${t}/`} class="article-tag">{t}</a>)}</div>
       )}
       <LikeButton slug={`cases/${post.id}`} />
+      <RelatedPosts collection="cases" id={post.id} tags={post.data.tags} />
     </div>
   </article>
 </Base>

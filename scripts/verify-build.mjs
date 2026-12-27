@@ -115,3 +115,110 @@ for (const page of ['index.html', 'about/index.html', 'cases/index.html', 'artic
 assert.equal(index.length, 39, 'Search index must list all 39 posts.');
 
 console.log(`Verified ${index.length} searchable posts, source links, case context, article dates, author links, local images, profile, custom 404, security headers, and copyright notices.`);
+
+// SEO / AIEO upgrade (2026-12-28)
+{
+  const SITE_URL = 'https://drweilin.com';
+  const postUrls = index.map((item) => item.url);
+  assert.equal(postUrls.length, 39, 'Expected 39 published posts.');
+
+  // llms.txt / llms-full.txt
+  const llms = await read('llms.txt');
+  const llmsFull = await read('llms-full.txt');
+  assert(llms.trim().length > 0 && llmsFull.trim().length > 0, 'llms files must be non-empty.');
+  for (const u of postUrls) {
+    assert(llms.includes(`(${SITE_URL}${u})`), `llms.txt missing ${u}`);
+    assert(llmsFull.includes(`網址：${SITE_URL}${u}`), `llms-full.txt missing ${u}`);
+  }
+  assert.equal((llms.match(/\]\(https:\/\/drweilin\.com\/(cases|articles)\/[^)]+\)/g) || []).length, 39, 'llms.txt must list exactly 39 posts.');
+  assert(llms.includes(`${SITE_URL}/llms-full.txt`), 'llms.txt must link to llms-full.txt.');
+  for (const h of ['午診：週一、週二、週三 13:00–16:30', '晚診：週二至週五 17:00–20:30']) assert(llms.includes(h), 'llms.txt missing hours: ' + h);
+  assert(llmsFull.length > llms.length * 3, 'llms-full.txt should contain full article bodies.');
+  assert((llmsFull.match(/^### 全文$/gm) || []).length === 39, 'llms-full.txt must include 39 full-text sections.');
+  // body content check: a distinctive sentence from the newest case body must appear
+  const { readFile: rf } = await import('node:fs/promises');
+  const srcRoot = fileURLToPath(new URL('../src/content/', import.meta.url));
+  for (const [dir, id] of [['cases', 'occipital-neuralgia-acupotomy'], ['articles', 'neiguan-acupoint-stomach'], ['cases', 'dong-acupuncture-gaohuang-elbow-pain']]) {
+    const md = await rf(path.join(srcRoot, dir, id + '.md'), 'utf8');
+    const body = md.replace(/^---[\s\S]*?\n---\n/, '');
+    const line = body.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#') && !l.startsWith('!')).sort((a, b) => b.length - a.length)[0];
+    assert(line && line.length >= 10, 'No body line found in source: ' + id);
+    assert(line && llmsFull.includes(line), `llms-full.txt missing body text of ${id}`);
+  }
+
+  // robots.txt
+  const robots = await read('robots.txt');
+  for (const bot of ['Claude-SearchBot', 'Perplexity-User', 'OAI-SearchBot', 'PerplexityBot', 'GPTBot', 'ClaudeBot', 'Google-Extended']) {
+    assert(new RegExp(`User-agent: ${bot}\\s*\\nAllow: /`).test(robots), `robots.txt must allow ${bot}`);
+  }
+  assert(!/^\s*Disallow:\s*\/\s*$/m.test(robots), 'robots.txt must not disallow /.');
+  assert(!/^\s*Disallow:/m.test(robots), 'robots.txt must not contain any Disallow.');
+  assert(robots.includes('Sitemap: https://drweilin.com/sitemap.xml'), 'robots.txt must keep the sitemap.');
+
+  // default OG image
+  await access(path.join(dist, 'images/og-default.png'));
+  const png = await readFile(path.join(dist, 'images/og-default.png'));
+  assert.equal(png.readUInt32BE(16), 1200, 'og-default.png width must be 1200');
+  assert.equal(png.readUInt32BE(20), 630, 'og-default.png height must be 630');
+
+  const meta = (html, attr, key) => html.match(new RegExp(`<meta ${attr}="${key}" content="([^"]*)"`))?.[1];
+  const checkSocial = (html, where) => {
+    const og = meta(html, 'property', 'og:image');
+    assert(og && og.startsWith(SITE_URL + '/'), `og:image missing or not absolute: ${where}`);
+    assert.equal(meta(html, 'name', 'twitter:card'), 'summary_large_image', 'twitter:card: ' + where);
+    const tw = meta(html, 'name', 'twitter:image');
+    assert(tw && tw.startsWith(SITE_URL + '/'), `twitter:image missing: ${where}`);
+    assert(meta(html, 'property', 'og:image:alt'), 'og:image:alt missing: ' + where);
+    assert.equal(meta(html, 'property', 'og:locale'), 'zh_TW', 'og:locale: ' + where);
+    return og;
+  };
+  for (const page of ['index.html', 'about/index.html', 'cases/index.html', 'articles/index.html']) {
+    const og = checkSocial(await read(page), page);
+    assert.equal(og, SITE_URL + '/images/og-default.png', 'Non-post page should use default OG image: ' + page);
+  }
+  const homeGraph2 = graphOf(home);
+  const person = homeGraph2.find((n) => Array.isArray(n['@type']) && n['@type'].includes('Physician'));
+  assert(person && person['@type'].includes('Person') && person['@id'] === SITE_URL + '/#person', 'Author entity must be Person + Physician.');
+
+  const pageExists = async (u) => { try { await access(path.join(dist, u.slice(1), 'index.html')); return true; } catch { return false; } };
+  for (const u of postUrls) {
+    const html = await read(u.slice(1) + 'index.html');
+    const og = checkSocial(html, u);
+    const graph = graphOf(html);
+    const author = graph.find((n) => n['@id'] === SITE_URL + '/#person');
+    assert(author && [].concat(author['@type']).includes('Physician'), 'Physician missing: ' + u);
+    const art = graph.find((n) => n['@type'] === 'Article');
+    assert(art, 'Article missing: ' + u);
+    assert.equal(art.image, og, 'Article image must match og:image: ' + u);
+    assert(art.image.startsWith(SITE_URL + '/'), 'Article image not absolute: ' + u);
+    await access(path.join(dist, art.image.slice(SITE_URL.length + 1)));
+    assert.equal(art.publisher?.['@id'], SITE_URL + '/#person', 'publisher: ' + u);
+    assert.equal(art.mainEntityOfPage?.['@id'], SITE_URL + u, 'mainEntityOfPage: ' + u);
+    assert.equal(art.isPartOf?.['@id'], SITE_URL + '/#website', 'isPartOf: ' + u);
+    assert(typeof art.keywords === 'string' && art.keywords.length > 0, 'keywords: ' + u);
+    assert(art.copyrightNotice === copyrightNotice, 'Article copyrightNotice: ' + u);
+    const wp = graph.find((n) => n['@type'] === 'MedicalWebPage');
+    assert(wp && wp['@id'] === SITE_URL + u + '#webpage' && wp.mainEntity?.['@id'] === art['@id'], 'MedicalWebPage: ' + u);
+    const bc = graph.find((n) => n['@type'] === 'BreadcrumbList');
+    const isCase = u.startsWith('/cases/');
+    assert(bc && bc.itemListElement.length === 3, 'BreadcrumbList: ' + u);
+    assert.equal(bc.itemListElement[0].item, SITE_URL + '/', 'breadcrumb home: ' + u);
+    assert.equal(bc.itemListElement[1].item, SITE_URL + (isCase ? '/cases/' : '/articles/'), 'breadcrumb section: ' + u);
+    assert.equal(bc.itemListElement[1].name, isCase ? '最新案例' : '健康知識', 'breadcrumb section name: ' + u);
+    assert.equal(bc.itemListElement[2].item, SITE_URL + u, 'breadcrumb self: ' + u);
+    assert(!JSON.stringify(graph).includes('FAQPage'), 'FAQPage must not be added: ' + u);
+
+    const rel = html.match(/<section[^>]*class="related-posts"[\s\S]*?<\/section>/)?.[0];
+    assert(rel && rel.includes('相關醫案／延伸閱讀'), 'Related posts section missing: ' + u);
+    const links = [...rel.matchAll(/<a class="related-posts__link" href="([^"]+)"/g)].map((m) => m[1]);
+    assert(links.length >= 3 && links.length <= 4, `Related posts must be 3-4, got ${links.length}: ${u}`);
+    assert.equal(new Set(links).size, links.length, 'Duplicate related links: ' + u);
+    for (const l of links) {
+      assert(l !== u, 'Related posts must not link to itself: ' + u);
+      assert(/^\/(cases|articles)\/[^/]+\/$/.test(l), 'Bad related link ' + l);
+      assert(await pageExists(l), `Broken related link ${l} on ${u}`);
+      if (!u.endsWith('/sample-article/')) assert(!l.endsWith('/sample-article/'), 'sample-article should not be recommended: ' + u);
+    }
+  }
+  console.log('Verified SEO/AIEO: llms.txt, llms-full.txt, robots.txt AI crawlers, default OG image, social tags, Physician/MedicalWebPage/BreadcrumbList JSON-LD, related posts.');
+}
