@@ -1,18 +1,22 @@
 ---
 import Base from '@/layouts/Base.astro';
+import Icon from '@/components/Icon.astro';
 import { SITE } from '@/config';
 ---
 <Base title="關於醫師" description={SITE.doctor.bio}>
   <section class="section">
     <div class="wrap wrap-narrow">
-      <h1 style="text-align:center; margin-bottom:2.5rem;">關於醫師</h1>
+      <div class="page-header">
+        <div class="section__eyebrow">About Doctor</div>
+        <h1>關於醫師</h1>
+      </div>
       <div class:list={['about-top', { 'about-top--text-only': !SITE.doctor.portrait }]}>
         {SITE.doctor.portrait && (
           <img src={SITE.doctor.portrait} alt={SITE.doctor.fullName} class="about-portrait" width="1365" height="2048" />
         )}
         <div>
           <h2 style="margin-top:0;">{SITE.doctor.fullName}</h2>
-          <p style="color:var(--color-accent); margin-bottom:1.25rem;">{SITE.clinic.fullName}</p>
+          <p style="color:var(--color-accent); font-weight:500; margin-bottom:1.25rem;">{SITE.clinic.fullName}</p>
           <p>{SITE.doctor.bio}</p>
         </div>
       </div>
@@ -27,7 +31,7 @@ import { SITE } from '@/config';
       <h2>主治項目</h2>
       {SITE.specialties.map((s) => (
         <div style="margin-bottom:1.5rem;">
-          <h3>{s.icon} {s.group}</h3>
+          <h3 class="about-spec-heading"><Icon name={s.icon} size={20} /> <span>{s.group}</span></h3>
           <p style="color:var(--color-ink-soft);">{s.items.map((item) => item.label).join('、')}</p>
         </div>
       ))}
@@ -35,9 +39,9 @@ import { SITE } from '@/config';
       {SITE.treatments.map((t) => (
         <p><strong>{t.name}</strong>：{t.description}</p>
       ))}
-      <div style="background:var(--color-accent-bg); padding:1.25rem 1.5rem; border-radius:8px; margin:2rem 0;">
-        <strong style="color:var(--color-accent);">怕針也能處理</strong>
-        <br/>若您對針具有顧慮，可選擇 AMCT 整脊或中藥調理。
+      <div class="article-summary" style="margin:2rem 0;">
+        <div class="article-summary__label">無痛中醫選擇</div>
+        <strong>怕針也能處理</strong> — 若您對針具有顧慮，可選擇 AMCT 整脊或中藥調理。
       </div>
       <h2>聯絡方式</h2>
       <p>診所：{SITE.clinic.fullName}<br/>地址：{SITE.clinic.address}<br/>電話：{SITE.clinic.phone}</p>
