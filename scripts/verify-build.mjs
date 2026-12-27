@@ -72,4 +72,46 @@ async function checkAssets(directory) {
   }
 }
 await checkAssets(dist);
-console.log(`Verified ${index.length} searchable posts, source links, case context, article dates, author links, local images, profile, and custom 404.`);
+// Security and copyright hardening (2026-12-27)
+const headersFile = await read('_headers');
+assert(!/Content-Security-Policy-Report-Only/i.test(headersFile), '_headers must not keep the report-only CSP.');
+const enforcedCsp = headersFile.match(/^\s+Content-Security-Policy:\s*(.+)$/m)?.[1] ?? '';
+for (const directive of ["default-src 'self'", "script-src 'self' 'unsafe-inline'", 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', "connect-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'"]) {
+  assert(enforcedCsp.includes(directive), 'Enforced CSP missing: ' + directive);
+}
+assert.match(headersFile, /^\s+X-Frame-Options:\s*DENY\s*$/m, '_headers must send X-Frame-Options: DENY.');
+assert(!/X-Frame-Options:\s*SAMEORIGIN/i.test(headersFile), '_headers must not allow SAMEORIGIN framing.');
+assert.match(headersFile, /^\s+Cross-Origin-Opener-Policy:\s*same-origin\s*$/m, '_headers must send COOP same-origin.');
+assert.match(headersFile, /^\s+Strict-Transport-Security:\s*max-age=31536000/m, '_headers must keep HSTS.');
+assert.match(headersFile, /^\s+X-Content-Type-Options:\s*nosniff\s*$/m);
+assert.match(headersFile, /^\s+Referrer-Policy:\s*strict-origin-when-cross-origin\s*$/m);
+assert.match(headersFile, /^\s+Permissions-Policy:\s*camera=\(\)/m);
+const imagesRule = headersFile.match(/^\/images\/\*\s*\n((?:\s+\S.*\n?)+)/m)?.[1] ?? '';
+assert.match(imagesRule, /Cross-Origin-Resource-Policy:\s*same-site/, '/images/* must send Cross-Origin-Resource-Policy: same-site.');
+const footerNotice = '保留所有權利，未經授權禁止轉載，引用請附出處連結';
+const articleNotice = '本文內容保留所有權利，未經授權禁止轉載，引用請註明出處並附原文連結。';
+const copyrightNotice = '© 2026 張瑋麟中醫師（drweilin.com），保留所有權利，未經授權禁止轉載，引用請附出處連結。';
+const graphOf = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])['@graph'] || []);
+const assertCopyright = (node, where) => {
+  assert(node, 'Missing JSON-LD node: ' + where);
+  assert.equal(node.copyrightHolder?.['@id'], 'https://drweilin.com/#person', 'copyrightHolder: ' + where);
+  assert.equal(node.copyrightYear, 2026, 'copyrightYear: ' + where);
+  assert.equal(node.copyrightNotice, copyrightNotice, 'copyrightNotice: ' + where);
+};
+for (const item of index) {
+  const html = await read(item.url.slice(1) + 'index.html');
+  assert(html.includes(articleNotice), 'Missing article copyright notice: ' + item.url);
+  const footer = html.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? '';
+  assert(footer.includes(footerNotice), 'Missing footer copyright notice: ' + item.url);
+  const graph = graphOf(html);
+  assertCopyright(graph.find((n) => n['@type'] === 'Article'), 'Article ' + item.url);
+  assertCopyright(graph.find((n) => n['@type'] === 'WebSite'), 'WebSite ' + item.url);
+}
+for (const page of ['index.html', 'about/index.html', 'cases/index.html', 'articles/index.html']) {
+  const html = await read(page);
+  assert((html.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? '').includes(footerNotice), 'Missing footer copyright notice: ' + page);
+  assertCopyright(graphOf(html).find((n) => n['@type'] === 'WebSite'), 'WebSite ' + page);
+}
+assert.equal(index.length, 39, 'Search index must list all 39 posts.');
+
+console.log(`Verified ${index.length} searchable posts, source links, case context, article dates, author links, local images, profile, custom 404, security headers, and copyright notices.`);
