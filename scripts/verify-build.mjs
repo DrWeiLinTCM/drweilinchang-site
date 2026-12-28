@@ -246,3 +246,60 @@ console.log(`Verified ${index.length} searchable posts, source links, case conte
   }
   console.log('Verified Plan A UI redesign: 0 system emojis, 6 initial home cards, category filters, symptom chips, editorial covers, breadcrumbs on all 39 posts.');
 }
+
+// --- UI Polish & Positioning verification (feat/ui-polish-20261228) ---
+{
+  const expectedHeroDesc = '台北樂活中醫診所｜急慢性疼痛・小針刀・乾針';
+  const expectedBio = '我是瑋麟醫師，專注於肌肉、肌筋膜與神經相關的急慢性疼痛治療。臨床上我喜歡以結合現代解剖的小針刀與乾針處理軟組織問題，並搭配董氏奇穴從體質改善疼痛。';
+  const expectedFilters = ['全部案例', '針刀・乾針', '董氏針灸', '經方內科'];
+
+  assert(home.includes(expectedHeroDesc), 'Home missing exact Hero subtitle.');
+  const aboutHtml = await read('about/index.html');
+  assert(aboutHtml.includes(expectedBio), '/about missing exact verbatim doctor bio.');
+
+  // Zero AMCT / 怕針 / 無痛中醫 on /about and on Home site chrome/sections (excluding untouched case cards in #homeCasesGrid)
+  const homeWithoutCaseCards = home.replace(/<div class="post-grid" id="homeCasesGrid">[\s\S]*?<\/div>\s*<div style="text-align:center;">/, '');
+  for (const [label, html] of [['index.html (site chrome & sections)', homeWithoutCaseCards], ['about/index.html', aboutHtml]]) {
+    assert(!/AMCT|怕針|無痛中醫/i.test(html), `Forbidden term (AMCT/怕針/無痛中醫) found in ${label}`);
+  }
+
+  // Approved clinic hours preserved on /about
+  assert(aboutHtml.includes('13:00') && aboutHtml.includes('16:30') && aboutHtml.includes('17:00') && aboutHtml.includes('20:30'), '/about missing approved clinic hours.');
+
+  // llms.txt & llms-full.txt header/profile checks
+  const llmsTxt = await read('llms.txt');
+  const llmsFullTxt = await read('llms-full.txt');
+  const llmsHeader = llmsTxt.split('## 文章列表')[0];
+  const llmsFullHeader = llmsFullTxt.split('## 全文索引')[0];
+  for (const [name, headerText] of [['llms.txt header', llmsHeader], ['llms-full.txt header', llmsFullHeader]]) {
+    assert(headerText.includes(expectedHeroDesc), `${name} missing exact Hero subtitle.`);
+    assert(headerText.includes(expectedBio), `${name} missing exact verbatim doctor bio.`);
+    assert(!/AMCT|怕針|無痛中醫/i.test(headerText), `${name} must not contain AMCT/怕針/無痛中醫.`);
+  }
+
+  // Home specialty order: 頸 -> 腰 -> 全身 -> 腸胃 -> 自律神經
+  const specOrder = ['疼痛治療（頸）', '疼痛治療（腰）', '疼痛治療（全身）', '腸胃疾患', '自律神經失調'];
+  let prevIdx = -1;
+  for (const title of specOrder) {
+    const pos = home.indexOf(`<h3 class="spec-card__title">${title}</h3>`);
+    assert(pos > prevIdx, `Home specialty card out of order or missing: ${title}`);
+    prevIdx = pos;
+  }
+
+  // Unified category filter order on both Home and /cases/
+  const casesListHtml = await read('cases/index.html');
+  assert(casesListHtml.includes('id="casesFilterCount"'), '/cases/ missing dynamic count #casesFilterCount.');
+  for (const [label, html] of [['index.html', home], ['cases/index.html', casesListHtml]]) {
+    const pills = [...html.matchAll(/<button[^>]*class="filter-pill[^"]*"[^>]*>\s*([^<]+?)\s*<\/button>/g)].map((m) => m[1].trim());
+    assert.deepEqual(pills, expectedFilters, `Filter order mismatch on ${label}: got ${JSON.stringify(pills)}`);
+  }
+
+  // All 39 post pages have reading time and reading progress bar
+  for (const item of index) {
+    const html = await read(`${item.url.slice(1)}index.html`);
+    assert(/約 \d+ 分鐘閱讀/.test(html), `Missing reading time on ${item.url}`);
+    assert(html.includes('id="readingProgress"') && html.includes('id="readingProgressBar"'), `Missing reading progress bar on ${item.url}`);
+  }
+
+  console.log('Verified UI polish & positioning: exact copy, 0 AMCT/怕針 on Home/about/llms header, 3+2 specialty order, unified 4-category filters, reading time & progress bar on all 39 posts.');
+}

@@ -2,9 +2,14 @@
 import { getCollection } from 'astro:content';
 import Base from '@/layouts/Base.astro';
 import PostCard from '@/components/PostCard.astro';
+import { CASE_CATEGORIES, getCaseCategoryKeys } from '@/utils/caseCategories';
 
 const all = await getCollection('cases', ({ data }) => !data.draft);
 const sorted = all.sort((a, b) => b.data.publishDate.getTime() - a.data.publishDate.getTime());
+const casesWithCategories = sorted.map((post) => ({
+  post,
+  categories: getCaseCategoryKeys(post.data.tags).join(' '),
+}));
 ---
 <Base title="最新案例" description="張瑋麟中醫師臨床治療案例紀錄。">
   <section class="section">
@@ -12,13 +17,30 @@ const sorted = all.sort((a, b) => b.data.publishDate.getTime() - a.data.publishD
       <div class="page-header">
         <div class="section__eyebrow">Cases Gallery</div>
         <h1>最新案例</h1>
-        <p class="page-header__count">共 {sorted.length} 篇臨床治療紀錄</p>
+        <p class="page-header__count" id="casesFilterCount" aria-live="polite">
+          顯示 {sorted.length} 篇臨床治療紀錄
+        </p>
       </div>
+      {sorted.length > 0 && (
+        <div class="cases-filter-bar" role="group" aria-label="案例分類快篩">
+          {CASE_CATEGORIES.map((cat, idx) => (
+            <button
+              type="button"
+              class:list={['filter-pill', { 'is-active': idx === 0 }]}
+              data-filter={cat.key}
+              data-label={cat.label}
+              aria-pressed={idx === 0 ? 'true' : 'false'}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+      )}
       {sorted.length === 0 ? (
         <p style="text-align:center; color:var(--color-muted);">案例即將上線。</p>
       ) : (
-        <div class="post-grid">
-          {sorted.map((post) => (
+        <div class="post-grid" id="casesListGrid">
+          {casesWithCategories.map(({ post, categories }) => (
             <PostCard
               href={`/cases/${post.id}/`}
               title={post.data.title}
@@ -28,10 +50,50 @@ const sorted = all.sort((a, b) => b.data.publishDate.getTime() - a.data.publishD
               coverAlt={post.data.coverAlt}
               tags={post.data.tags}
               sectionLabel="臨床醫案"
+              dataCategories={categories}
             />
           ))}
         </div>
       )}
     </div>
   </section>
+
+  <script>
+    (() => {
+      const buttons = document.querySelectorAll<HTMLButtonElement>('.cases-filter-bar .filter-pill[data-filter]');
+      const cards = document.querySelectorAll<HTMLElement>('#casesListGrid .post-card');
+      const countEl = document.getElementById('casesFilterCount');
+      if (buttons.length === 0 || cards.length === 0) return;
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.filter || 'all';
+          const label = btn.dataset.label || '';
+          buttons.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+          let shown = 0;
+          cards.forEach((card) => {
+            if (key === 'all') {
+              card.hidden = false;
+              shown++;
+            } else {
+              const cats = (card.dataset.categories || '').split(' ').filter(Boolean);
+              const match = cats.includes(key);
+              card.hidden = !match;
+              if (match) shown++;
+            }
+          });
+          if (countEl) {
+            countEl.textContent =
+              key === 'all'
+                ? `顯示 ${shown} 篇臨床治療紀錄`
+                : `顯示 ${shown} 篇「${label}」案例`;
+          }
+        });
+      });
+    })();
+  </script>
 </Base>

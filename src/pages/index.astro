@@ -4,29 +4,11 @@ import Base from '@/layouts/Base.astro';
 import Icon from '@/components/Icon.astro';
 import PostCard from '@/components/PostCard.astro';
 import { SITE } from '@/config';
+import { CASE_CATEGORIES, getCaseCategoryKeys } from '@/utils/caseCategories';
 
 const allCases = (await getCollection('cases', ({ data }) => !data.draft)).sort(
   (a, b) => b.data.publishDate.getTime() - a.data.publishDate.getTime()
 );
-
-const CASE_CATEGORIES = [
-  { key: 'all', label: '全部案例', tags: [] as string[] },
-  {
-    key: 'pain',
-    label: '針刀・疼痛',
-    tags: ['針刀治療', '乾針', '疼痛治療', '坐骨神經痛', '頸椎病', '膏肓痛', '五十肩', '腰痛', '網球肘', '椎間盤突出', '腰椎滑脫'],
-  },
-  {
-    key: 'internal',
-    label: '經方內科',
-    tags: ['經方', '傷寒論', '中醫腸胃', '胃食道逆流', '自律神經失調', '失眠', '心悸', '便秘', '胃痛', '腹瀉'],
-  },
-  {
-    key: 'acupuncture',
-    label: '董氏針灸／針灸',
-    tags: ['董氏奇穴', '針灸', 'AMCT 整脊'],
-  },
-];
 
 const POPULAR_SYMPTOMS = [
   '枕神經痛',
@@ -46,9 +28,7 @@ for (const cat of CASE_CATEGORIES) {
   matching.forEach((p) => selectedCaseIds.add(p.id));
 }
 const homeCases = allCases.filter((p) => selectedCaseIds.has(p.id)).map((post) => {
-  const cats = CASE_CATEGORIES
-    .filter((c) => c.key !== 'all' && post.data.tags.some((t) => c.tags.includes(t)))
-    .map((c) => c.key);
+  const cats = getCaseCategoryKeys(post.data.tags);
   return {
     post,
     categories: cats.join(' '),
@@ -147,24 +127,29 @@ allCases.forEach((p) => p.data.tags.forEach((t) => existingTags.add(t)));
     </div>
   </section>
 
-  <!-- ===== 主治項目（3欄寬卡片） ===== -->
-  <section class="section section--alt">
+  <!-- ===== 主治項目（上2下3平衡卡片＋圓角膠囊標籤） ===== -->
+  <section class="section section--alt" id="specialties">
     <div class="wrap">
       <div class="section__eyebrow">Specialties</div>
       <h2 class="section__title">主治項目</h2>
-      <p class="section__subtitle">點擊細項可查看相關治療案例</p>
+      <p class="section__subtitle">點擊症狀標籤可查看相關治療案例</p>
       <div class="spec-grid">
         {SITE.specialties.map((s) => (
           <div class="spec-card">
-            <div class="spec-card__icon"><Icon name={s.icon} size={22} /></div>
-            <h3 class="spec-card__title">{s.group}</h3>
+            <div class="spec-card__head">
+              <div class="spec-card__icon"><Icon name={s.icon} size={22} /></div>
+              <h3 class="spec-card__title">{s.group}</h3>
+            </div>
             <ul class="spec-card__list">
               {s.items.map((item) => (
                 <li>
                   {existingTags.has(item.tag) ? (
-                    <a href={'/cases/tag/' + item.tag + '/'} class="spec-link">{item.label}</a>
+                    <a href={'/cases/tag/' + item.tag + '/'} class="spec-pill spec-pill--link">
+                      <span>{item.label}</span>
+                      <span class="spec-pill__arrow" aria-hidden="true">›</span>
+                    </a>
                   ) : (
-                    <span>{item.label}</span>
+                    <span class="spec-pill spec-pill--static">{item.label}</span>
                   )}
                 </li>
               ))}
@@ -185,7 +170,6 @@ allCases.forEach((p) => p.data.tags.forEach((t) => existingTags.add(t)));
           <span class="tx-chip" title={t.description}>{t.name}</span>
         ))}
       </div>
-      <p class="tx-note"><Icon name="gentle" size={18} /> <span>怕針也能處理 — 可選擇 AMCT 整脊或中藥調理</span></p>
     </div>
   </section>
 
