@@ -3,6 +3,9 @@ title: "頸部引起的膏肓痛與手肘痛：董氏針灸溫柔針法個案"
 description: "一位門診患者左側膏肓痛延伸到手臂，手指隱約麻麻的，並有左手肘外側痛與頸部轉動僵硬，復健科檢查發現頸部有長骨刺。記錄董氏奇穴搭配動氣療法的治療經過，並說明溫柔針法與相關用穴經驗。"
 publishDate: 2026-11-25
 tags: ["董氏奇穴", "膏肓痛", "針灸", "頸椎病"]
+cover: "/images/posts/dong-acupuncture-gaohuang-elbow-pain.png"
+coverAlt: "示意圖，非本文個案：背面觀標示頸椎下段、左側膏肓區（肩胛骨內緣）與左手肘外側疼痛位置"
+coverCaption: "示意圖，非本文個案（本站自製衛教圖）。"
 references:
   - {"title": "張瑋麟中醫師臉書原文（2026-11-25）", "url": "https://www.facebook.com/Dr.WeiLinChang/posts/pfbid02tyf3PY2R3qL685nWcgibAgmZn2w1gNq1hYUHSXBgPAcSKydwwoFx7xEVq5qXrWr9l", "note": "本文整理自醫師臉書貼文，保留原文內容並調整排版；門診時間以本站為準。"}
 ---

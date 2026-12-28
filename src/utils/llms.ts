@@ -7,7 +7,7 @@ const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
 function header(): string {
   const lines: string[] = [];
   lines.push(`# ${SITE.doctor.fullName}`, '');
-  lines.push('> 台北樂活中醫診所醫師。主治腸胃疾患、自律神經失調、腰部疼痛、頸部疼痛、全身關節疼痛。內科擅長以《傷寒論》經方治療，疼痛以現代解剖的乾針、針刀為主，輔以董氏奇穴與 AMCT 整脊。怕針族群亦可處理。', '');
+  lines.push(`> ${SITE.hero.description}。${SITE.doctor.bio}`, '');
   lines.push('## 醫師與診所', '');
   lines.push(`- 醫師：${SITE.doctor.fullName}（${SITE.doctor.nameEn}），${SITE.doctor.jobTitle}`);
   lines.push(`- 診所：${SITE.clinic.fullName}`);

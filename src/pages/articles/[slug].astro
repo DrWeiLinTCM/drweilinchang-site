@@ -3,12 +3,14 @@ import { getCollection, render } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 import Base from '@/layouts/Base.astro';
 import Breadcrumb from '@/components/Breadcrumb.astro';
+import ReadingProgress from '@/components/ReadingProgress.astro';
 import LikeButton from '@/components/LikeButton.astro';
 import ArticleCover from '@/components/ArticleCover.astro';
 import ArticleReferences from '@/components/ArticleReferences.astro';
 import CopyrightNotice from '@/components/CopyrightNotice.astro';
 import RelatedPosts from '@/components/RelatedPosts.astro';
 import { SITE } from '@/config';
+import { formatReadingTime } from '@/utils/readingTime';
 export async function getStaticPaths() {
   const posts = await getCollection('articles', ({ data }) => !data.draft);
   return posts.map((p) => ({ params: { slug: p.id }, props: { post: p } }));
@@ -16,8 +18,10 @@ export async function getStaticPaths() {
 const { post } = Astro.props as { post: CollectionEntry<'articles'> };
 const { Content } = await render(post);
 const fmt = (d: Date) => d.toLocaleDateString('zh-TW', { year:'numeric', month:'long', day:'numeric' });
+const readingTime = formatReadingTime(post.body ?? '');
 ---
 <Base title={post.data.title} description={post.data.description} type="article" publishDate={post.data.publishDate} updatedDate={post.data.updatedDate} image={post.data.cover} tags={post.data.tags} section="articles">
+  <ReadingProgress />
   <article class="article-section">
     <div class="wrap wrap-narrow">
       <Breadcrumb sectionHref="/articles/" sectionLabel="健康知識" currentTitle={post.data.title} />
@@ -26,6 +30,8 @@ const fmt = (d: Date) => d.toLocaleDateString('zh-TW', { year:'numeric', month:'
           <span class="article-meta">作者：<a href="/about/" rel="author">{SITE.doctor.fullName}</a></span>
           <span class="article-meta-sep" aria-hidden="true">•</span>
           <time class="article-meta" datetime={post.data.publishDate.toISOString().slice(0, 10)}>{fmt(post.data.publishDate)}</time>
+          <span class="article-meta-sep" aria-hidden="true">•</span>
+          <span class="article-meta article-reading-time">{readingTime}</span>
         </div>
         <h1 class="article-title">{post.data.title}</h1>
         <p class="article-desc">{post.data.description}</p>

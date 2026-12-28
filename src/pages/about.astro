@@ -1,51 +1,183 @@
 ---
+import { getCollection } from 'astro:content';
 import Base from '@/layouts/Base.astro';
 import Icon from '@/components/Icon.astro';
 import { SITE } from '@/config';
+
+const allCases = await getCollection('cases', ({ data }) => !data.draft);
+const existingTags = new Set<string>();
+allCases.forEach((p) => p.data.tags.forEach((t) => existingTags.add(t)));
 ---
 <Base title="關於醫師" description={SITE.doctor.bio}>
-  <section class="section">
-    <div class="wrap wrap-narrow">
+  <section class="section about-page">
+    <div class="wrap wrap-about">
       <div class="page-header">
         <div class="section__eyebrow">About Doctor</div>
         <h1>關於醫師</h1>
+        <p class="page-header__count">{SITE.doctor.fullName} · {SITE.clinic.fullName}</p>
       </div>
-      <div class:list={['about-top', { 'about-top--text-only': !SITE.doctor.portrait }]}>
-        {SITE.doctor.portrait && (
-          <img src={SITE.doctor.portrait} alt={SITE.doctor.fullName} class="about-portrait" width="1365" height="2048" />
-        )}
-        <div>
-          <h2 style="margin-top:0;">{SITE.doctor.fullName}</h2>
-          <p style="color:var(--color-accent); font-weight:500; margin-bottom:1.25rem;">{SITE.clinic.fullName}</p>
-          <p>{SITE.doctor.bio}</p>
+
+      <!-- 1. 醫師簡介卡 -->
+      <article class="about-card about-hero-card">
+        <div class:list={['about-hero', { 'about-hero--text-only': !SITE.doctor.portrait }]}>
+          {SITE.doctor.portrait && (
+            <div class="about-hero__media">
+              <img
+                src={SITE.doctor.portrait}
+                alt={SITE.doctor.fullName}
+                class="about-portrait"
+                width="1365"
+                height="2048"
+              />
+            </div>
+          )}
+          <div class="about-hero__body">
+            <div class="about-hero__eyebrow">{SITE.doctor.nameEn}</div>
+            <h2 class="about-hero__name">{SITE.doctor.fullName}</h2>
+            <div class="about-hero__badge">
+              <Icon name="map-pin" size={15} />
+              <span>{SITE.clinic.fullName}</span>
+            </div>
+            <p class="about-hero__bio">{SITE.doctor.bio}</p>
+            <div class="about-philosophy">
+              <div class="about-philosophy__label">治學理念</div>
+              <p class="about-philosophy__text">{SITE.doctor.philosophy}</p>
+            </div>
+          </div>
         </div>
-      </div>
-      <h2>學經歷</h2>
-      <ul class="edu-list">
-        {SITE.doctor.education.map((e) => (
-          <li><span class="edu-list__label">{e.year}</span><span>{e.text}</span></li>
-        ))}
-      </ul>
-      <h2>治學理念</h2>
-      <p>{SITE.doctor.philosophy}</p>
-      <h2>主治項目</h2>
-      {SITE.specialties.map((s) => (
-        <div style="margin-bottom:1.5rem;">
-          <h3 class="about-spec-heading"><Icon name={s.icon} size={20} /> <span>{s.group}</span></h3>
-          <p style="color:var(--color-ink-soft);">{s.items.map((item) => item.label).join('、')}</p>
+      </article>
+
+      <!-- 2. 學經歷時間軸卡片 -->
+      <section class="about-card" aria-labelledby="about-credentials-title">
+        <div class="about-card__head">
+          <div class="about-card__eyebrow">Credentials</div>
+          <h2 id="about-credentials-title" class="about-card__title">學經歷</h2>
         </div>
-      ))}
-      <h2>治療方式</h2>
-      {SITE.treatments.map((t) => (
-        <p><strong>{t.name}</strong>：{t.description}</p>
-      ))}
-      <div class="article-summary" style="margin:2rem 0;">
-        <div class="article-summary__label">無痛中醫選擇</div>
-        <strong>怕針也能處理</strong> — 若您對針具有顧慮，可選擇 AMCT 整脊或中藥調理。
+        <ol class="about-timeline">
+          {SITE.doctor.education.map((item) => (
+            <li class="about-timeline__item">
+              <span class="about-timeline__dot" aria-hidden="true"></span>
+              <span class="about-timeline__label">{item.year}</span>
+              <span class="about-timeline__text">{item.text}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <!-- 3. 主治項目與治療方式 2 欄卡片 -->
+      <div class="about-two-col">
+        <section class="about-card" aria-labelledby="about-specialties-title">
+          <div class="about-card__head">
+            <div class="about-card__eyebrow">Specialties</div>
+            <h2 id="about-specialties-title" class="about-card__title">主治項目</h2>
+          </div>
+          <div class="about-spec-groups">
+            {SITE.specialties.map((s) => (
+              <div class="about-spec-group">
+                <h3 class="about-spec-heading">
+                  <span class="about-spec-heading__icon"><Icon name={s.icon} size={17} /></span>
+                  <span>{s.group}</span>
+                </h3>
+                <ul class="spec-card__list">
+                  {s.items.map((item) => (
+                    <li>
+                      {existingTags.has(item.tag) ? (
+                        <a href={`/cases/tag/${item.tag}/`} class="spec-pill spec-pill--link">
+                          <span>{item.label}</span>
+                          <span class="spec-pill__arrow" aria-hidden="true">›</span>
+                        </a>
+                      ) : (
+                        <span class="spec-pill spec-pill--static">{item.label}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section class="about-card" aria-labelledby="about-treatments-title">
+          <div class="about-card__head">
+            <div class="about-card__eyebrow">Treatments</div>
+            <h2 id="about-treatments-title" class="about-card__title">治療方式</h2>
+          </div>
+          <ul class="about-tx-list">
+            {SITE.treatments.map((t) => (
+              <li class="about-tx-item">
+                <span class="about-tx-item__name">{t.name}</span>
+                <p class="about-tx-item__desc">{t.description}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
-      <h2>聯絡方式</h2>
-      <p>診所：{SITE.clinic.fullName}<br/>地址：{SITE.clinic.address}<br/>電話：{SITE.clinic.phone}</p>
-      <a href={SITE.clinic.lineUrl} target="_blank" rel="noopener" class="hero__btn" style="margin-top:1rem;">LINE 立即預約</a>
+
+      <!-- 4. 診所資訊、核定門診時間與 LINE 預約卡 -->
+      <section class="about-clinic-card" aria-labelledby="about-clinic-title">
+        <div class="about-clinic-grid">
+          <div class="about-clinic-info">
+            <div class="about-clinic-eyebrow">Clinic &amp; Booking</div>
+            <h2 id="about-clinic-title" class="about-clinic-title">{SITE.clinic.fullName}</h2>
+            <ul class="about-clinic-meta">
+              <li>
+                <Icon name="map-pin" size={18} />
+                <div>
+                  <div>{SITE.clinic.address}</div>
+                  <a href={SITE.clinic.googleMapUrl} target="_blank" rel="noopener" class="about-clinic-link">查看 Google 地圖 →</a>
+                </div>
+              </li>
+              <li>
+                <Icon name="clock" size={18} />
+                <div>
+                  {SITE.clinic.hoursSummary.map((line) => (
+                    <div>{line}</div>
+                  ))}
+                  <div class="about-clinic-closed">週六、週日無門診</div>
+                </div>
+              </li>
+            </ul>
+            <p class="about-clinic-phone">
+              電話：<a href={`tel:${SITE.clinic.telephoneE164}`}>{SITE.clinic.phone}</a>
+            </p>
+            <a href={SITE.clinic.lineUrl} target="_blank" rel="noopener" class="cta-banner__btn about-clinic-cta">
+              LINE 立即預約
+            </a>
+          </div>
+
+          <div class="about-clinic-hours">
+            <div class="hours-card">
+              <table class="hours-table" aria-label="門診時間表">
+                <thead>
+                  <tr>
+                    <th scope="col">時段</th>
+                    {SITE.clinic.hours.map((h) => <th scope="col">{h.day}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">{SITE.clinic.amTime}</th>
+                    {SITE.clinic.hours.map((h) => (
+                      <td>
+                        <span class:list={['hours-dot', h.am ? 'hours-dot--on' : 'hours-dot--off']} aria-label={h.am ? '有門診' : '無門診'}></span>
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row">{SITE.clinic.pmTime}</th>
+                    {SITE.clinic.hours.map((h) => (
+                      <td>
+                        <span class:list={['hours-dot', h.pm ? 'hours-dot--on' : 'hours-dot--off']} aria-label={h.pm ? '有門診' : '無門診'}></span>
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+              <p class="hours-note">亮點表示有門診；實際看診時間以診所公告為準。</p>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   </section>
 </Base>

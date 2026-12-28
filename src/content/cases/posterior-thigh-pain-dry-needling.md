@@ -3,6 +3,9 @@ title: "每天中午後大腿後側刺麻痛：神經壓迫合併肌筋膜的乾
 description: "一位需久坐的上班族右大腿後側午後刺麻痛兩個月，除腰椎外也檢查臀部與坐骨結節周圍的激痛點。整理神經根、神經路徑與肌肉三個評估方向，以及久坐的小習慣。"
 publishDate: 2026-11-10
 tags: ["乾針", "坐骨神經痛", "疼痛治療", "針灸"]
+cover: "/images/posts/posterior-thigh-pain-dry-needling.png"
+coverAlt: "示意圖，非本文個案：背面觀標示腰椎神經根、梨狀肌、坐骨結節周圍激痛點、坐骨神經路徑與大腿後側刺麻痛分布區"
+coverCaption: "示意圖，非本文個案（本站自製衛教圖）。"
 references:
   - {"title": "張瑋麟中醫師臉書原文（2026-11-10）", "url": "https://www.facebook.com/Dr.WeiLinChang/posts/pfbid05v9FSaKKV4r7u289LwE1xNYfyvHLfqNdbS7XP9w9ac5Awyo32wWAL8jLFLu4rfGWl", "note": "本文整理自醫師臉書貼文，保留原文內容並調整排版；門診時間以本站為準。"}
 ---

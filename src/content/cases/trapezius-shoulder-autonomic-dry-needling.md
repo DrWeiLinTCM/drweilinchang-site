@@ -3,6 +3,9 @@ title: "肩峰處疼痛兩個月：斜方肌筋膜疼痛與自律神經的乾針
 description: "一名三十多歲的患者，主訴肩膀的「肩峰處」已經痛兩個月。本文透過案例，並結合實證醫學研究，解析斜方肌與自律神經之間的關聯。"
 publishDate: 2026-02-12
 tags: ["乾針", "自律神經失調", "疼痛治療", "實證醫學"]
+cover: "/images/posts/trapezius-shoulder-autonomic-dry-needling.png"
+coverAlt: "示意圖，非本文個案：背面觀標示上斜方肌走向、斜方肌激痛點與肩峰處疼痛位置"
+coverCaption: "示意圖，非本文個案（本站自製衛教圖）。"
 references:
   - {"title": "張瑋麟中醫師臉書原文（2026-02-12）", "url": "https://www.facebook.com/Dr.WeiLinChang/posts/pfbid02vRQB7hCiovZ65SGD6o4ApdcUfpaVP3hMkLgYupUmaw6VRTdzpeUeeRUz91Q4XawSl", "note": "本文整理自醫師臉書貼文，保留原文內容並調整排版；原貼文附圖未收錄；門診時間以本站為準。"}
   - {"title": "Hallman et al. Effects of static contraction and cold stimulation on cardiovascular autonomic indices, trapezius blood flow and muscle activity in chronic neck-shoulder pain（Eur J Appl Physiol, 2011）", "url": "https://pubmed.ncbi.nlm.nih.gov/21221987/", "note": "文中引用的研究；受試者為慢性肩頸痛者與健康對照組，不直接驗證乾針療效。"}
