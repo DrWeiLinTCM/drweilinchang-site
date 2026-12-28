@@ -4,7 +4,9 @@ description: "胃食道逆流與抗逆流屏障、食道清除能力及敏感度
 updatedDate: 2026-10-21
 publishDate: 2026-06-05
 tags: ["胃食道逆流", "中醫腸胃", "衛教"]
-cover: ""
+cover: "/images/posts/sample-article-gerd.png"
+coverAlt: "示意圖，非本文個案：正面剖面標示食道、橫膈膜、下段食道逆流示意、下食道括約肌（抗逆流屏障）與胃部結構"
+coverCaption: "示意圖，非本文個案（本站自製衛教圖）。"
 summary: "火燒心與酸水逆流不等於胃酸分泌過多。治療要先確認症狀與逆流的關係，再依病況選擇生活調整、藥物與必要檢查。中醫會依伴隨的脹氣、排便、睡眠等狀況辨證，但「肝氣犯胃」「脾胃虛寒」等概念不能直接當作胃酸濃度的判讀。"
 references:
   - {"title": "ACG 胃食道逆流臨床指引（2022）", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8754510/", "note": "說明逆流疾病的評估、抑酸治療與生活調整；不驗證本篇中藥處方。"}

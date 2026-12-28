@@ -238,7 +238,12 @@ console.log(`Verified ${index.length} searchable posts, source links, case conte
   assert((home.match(/class="hero-chip"/g) || []).length >= 5, 'Home must have popular symptom chips.');
 
   const casesListHtml = await read('cases/index.html');
-  assert(casesListHtml.includes('post-card__media--typo'), 'Coverless cases must render editorial typographic cover.');
+  const articlesListHtml = await read('articles/index.html');
+  assert(!casesListHtml.includes('post-card__media--typo'), 'All cases now have cover images; no typographic fallback expected on /cases/.');
+  assert(!articlesListHtml.includes('post-card__media--typo'), 'All articles now have cover images; no typographic fallback expected on /articles/.');
+  for (const item of index) {
+    assert(typeof item.cover === 'string' && item.cover.startsWith('/images/posts/'), 'Missing cover in search-index for ' + item.url);
+  }
 
   for (const item of index) {
     const html = await read(`${item.url.slice(1)}index.html`);
