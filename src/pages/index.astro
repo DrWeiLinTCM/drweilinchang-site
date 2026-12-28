@@ -360,20 +360,26 @@ allCases.forEach((p) => p.data.tags.forEach((t) => existingTags.add(t)));
           timer = setTimeout(() => { void search(input.value.trim(), id); }, 200);
         });
         input.addEventListener('focus', () => { void loadIndex().catch(() => {}); });
+        function navigateToSearch() {
+          clearTimeout(timer);
+          const q = input.value.trim();
+          if (q) {
+            window.location.href = '/cases/?q=' + encodeURIComponent(q);
+          } else {
+            input.focus();
+          }
+        }
         input.addEventListener('keydown', (event) => {
           if (event.key === 'Enter') {
             event.preventDefault();
-            clearTimeout(timer);
-            void search(input.value.trim(), ++requestId);
+            navigateToSearch();
           } else if (event.key === 'ArrowDown' && !box.hidden) {
             const firstLink = box.querySelector('a');
             if (firstLink) { event.preventDefault(); firstLink.focus(); }
           }
         });
         searchBtn?.addEventListener('click', () => {
-          clearTimeout(timer);
-          const q = input.value.trim();
-          if (q) { void search(q, ++requestId); } else { input.focus(); }
+          navigateToSearch();
         });
         chips.forEach((chip) => {
           chip.addEventListener('click', () => {

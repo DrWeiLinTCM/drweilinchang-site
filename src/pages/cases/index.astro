@@ -36,6 +36,19 @@ const casesWithCategories = sorted.map((post) => ({
           ))}
         </div>
       )}
+
+      <div id="casesSearchBar" class="cases-search-bar" role="status" aria-live="polite" hidden>
+        <span class="cases-search-bar__text" id="casesSearchSummary"></span>
+        <button type="button" class="cases-search-bar__clear" id="casesSearchClear">清除搜尋</button>
+      </div>
+
+      <div class="post-grid" id="casesSearchGrid" hidden></div>
+
+      <div id="casesSearchEmpty" class="cases-search-empty" hidden>
+        <p class="cases-search-empty__title" id="casesSearchEmptyText"></p>
+        <button type="button" class="cases-search-bar__clear" id="casesSearchEmptyClear">清除搜尋</button>
+      </div>
+
       {sorted.length === 0 ? (
         <p style="text-align:center; color:var(--color-muted);">案例即將上線。</p>
       ) : (
@@ -60,40 +73,242 @@ const casesWithCategories = sorted.map((post) => ({
 
   <script>
     (() => {
+      type SearchItem = {
+        type: string;
+        title: string;
+        description: string;
+        tags: string[];
+        url: string;
+        date?: string;
+        cover?: string;
+        coverAlt?: string;
+      };
+
       const buttons = document.querySelectorAll<HTMLButtonElement>('.cases-filter-bar .filter-pill[data-filter]');
+      const listGrid = document.getElementById('casesListGrid');
       const cards = document.querySelectorAll<HTMLElement>('#casesListGrid .post-card');
       const countEl = document.getElementById('casesFilterCount');
-      if (buttons.length === 0 || cards.length === 0) return;
+      const searchBar = document.getElementById('casesSearchBar');
+      const searchSummary = document.getElementById('casesSearchSummary');
+      const searchClearBtn = document.getElementById('casesSearchClear');
+      const searchGrid = document.getElementById('casesSearchGrid');
+      const searchEmpty = document.getElementById('casesSearchEmpty');
+      const searchEmptyText = document.getElementById('casesSearchEmptyText');
+      const searchEmptyClearBtn = document.getElementById('casesSearchEmptyClear');
+
+      function applyCategoryFilter(key: string) {
+        let activeLabel = '';
+        buttons.forEach((b) => {
+          const active = (b.dataset.filter || 'all') === key;
+          if (active) activeLabel = b.dataset.label || '';
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        let shown = 0;
+        cards.forEach((card) => {
+          if (key === 'all') {
+            card.hidden = false;
+            shown++;
+          } else {
+            const cats = (card.dataset.categories || '').split(' ').filter(Boolean);
+            const match = cats.includes(key);
+            card.hidden = !match;
+            if (match) shown++;
+          }
+        });
+        if (countEl) {
+          countEl.textContent =
+            key === 'all'
+              ? `顯示 ${shown} 篇臨床治療紀錄`
+              : `顯示 ${shown} 篇「${activeLabel}」案例`;
+        }
+      }
+
+      function clearSearchMode(nextFilterKey = 'all') {
+        if (window.location.search) {
+          window.history.replaceState(null, '', '/cases/');
+        }
+        if (searchBar) searchBar.hidden = true;
+        if (searchGrid) {
+          searchGrid.hidden = true;
+          searchGrid.replaceChildren();
+        }
+        if (searchEmpty) searchEmpty.hidden = true;
+        if (listGrid) listGrid.hidden = false;
+        applyCategoryFilter(nextFilterKey);
+      }
+
+      function buildResultCard(item: SearchItem): HTMLElement {
+        const isArticle = item.type === '知識';
+        const sectionLabel = isArticle ? '健康知識' : '臨床醫案';
+        const primaryTag = item.tags[0] || sectionLabel;
+
+        const article = document.createElement('article');
+        article.className = 'post-card';
+
+        const mediaLink = document.createElement('a');
+        mediaLink.href = item.url;
+        mediaLink.className = 'post-card__media-link';
+        mediaLink.tabIndex = -1;
+        mediaLink.setAttribute('aria-hidden', 'true');
+
+        const safeCover =
+          typeof item.cover === 'string' && /^\/images\/[^?#]+$/.test(item.cover) ? item.cover : '';
+
+        if (safeCover) {
+          const media = document.createElement('div');
+          media.className = 'post-card__media';
+          const img = document.createElement('img');
+          img.src = safeCover;
+          img.alt = item.coverAlt || item.title;
+          img.className = 'post-card__cover';
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          media.append(img);
+          mediaLink.append(media);
+        } else {
+          const media = document.createElement('div');
+          media.className = 'post-card__media post-card__media--typo';
+          const tagSpan = document.createElement('span');
+          tagSpan.className = 'post-card__typo-tag';
+          tagSpan.textContent = primaryTag + '・' + sectionLabel;
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'post-card__typo-title';
+          titleSpan.textContent = item.title;
+          const lineSpan = document.createElement('span');
+          lineSpan.className = 'post-card__typo-line';
+          media.append(tagSpan, titleSpan, lineSpan);
+          mediaLink.append(media);
+        }
+
+        const body = document.createElement('div');
+        body.className = 'post-card__body';
+
+        const meta = document.createElement('div');
+        meta.className = 'post-card__meta';
+        const pill = document.createElement('span');
+        pill.className = isArticle ? 'cat-pill cat-pill--article' : 'cat-pill';
+        pill.textContent = primaryTag;
+        meta.append(pill);
+
+        if (isArticle) {
+          const typeTag = document.createElement('span');
+          typeTag.className = 'cat-pill cat-pill--article';
+          typeTag.textContent = '健康知識';
+          if (primaryTag !== '健康知識') meta.append(typeTag);
+        }
+        if (item.date) {
+          const time = document.createElement('span');
+          time.className = 'post-card__date';
+          time.textContent = item.date;
+          meta.append(time);
+        }
+
+        const h3 = document.createElement('h3');
+        h3.className = 'post-card__title';
+        const titleLink = document.createElement('a');
+        titleLink.href = item.url;
+        titleLink.textContent = item.title;
+        h3.append(titleLink);
+
+        const desc = document.createElement('p');
+        desc.className = 'post-card__desc';
+        desc.textContent = item.description;
+
+        const more = document.createElement('a');
+        more.href = item.url;
+        more.className = 'post-card__link';
+        more.textContent = '閱讀更多';
+        const arrow = document.createElement('span');
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = ' →';
+        more.append(arrow);
+
+        body.append(meta, h3, desc, more);
+        article.append(mediaLink, body);
+        return article;
+      }
+
+      async function runQuerySearch(rawQuery: string) {
+        const q = rawQuery.trim();
+        if (!q) return;
+
+        buttons.forEach((b) => {
+          b.classList.remove('is-active');
+          b.setAttribute('aria-pressed', 'false');
+        });
+        if (listGrid) listGrid.hidden = true;
+        if (searchBar) searchBar.hidden = false;
+        if (searchSummary) searchSummary.textContent = `搜尋「${q}」：載入中…`;
+
+        try {
+          const res = await fetch('/search-index.json');
+          if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) {
+            throw new Error('Search index unavailable');
+          }
+          const data = await res.json();
+          if (
+            !Array.isArray(data) ||
+            !data.every(
+              (item) =>
+                item &&
+                typeof item.type === 'string' &&
+                typeof item.title === 'string' &&
+                typeof item.description === 'string' &&
+                typeof item.url === 'string' &&
+                /^\/(cases|articles)\/[^?#]+\/$/.test(item.url) &&
+                Array.isArray(item.tags) &&
+                item.tags.every((tag: unknown) => typeof tag === 'string')
+            )
+          ) {
+            throw new Error('Invalid search index');
+          }
+
+          const queryLower = q.toLocaleLowerCase('zh-TW');
+          const matches: SearchItem[] = data.filter((item: SearchItem) =>
+            [item.title, item.description, ...item.tags].some((text) =>
+              text.toLocaleLowerCase('zh-TW').includes(queryLower)
+            )
+          );
+
+          const summaryText = `搜尋「${q}」：共找到 ${matches.length} 筆相關內容`;
+          if (searchSummary) searchSummary.textContent = summaryText;
+          if (countEl) countEl.textContent = summaryText;
+
+          if (matches.length > 0 && searchGrid) {
+            searchGrid.replaceChildren(...matches.map((item) => buildResultCard(item)));
+            searchGrid.hidden = false;
+            if (searchEmpty) searchEmpty.hidden = true;
+          } else {
+            if (searchGrid) {
+              searchGrid.hidden = true;
+              searchGrid.replaceChildren();
+            }
+            if (searchEmptyText) {
+              searchEmptyText.textContent = `找不到與「${q}」相關的醫案或健康知識，試試其他關鍵字，或點下方按鈕瀏覽全部案例。`;
+            }
+            if (searchEmpty) searchEmpty.hidden = false;
+          }
+        } catch {
+          if (searchSummary) searchSummary.textContent = '搜尋暫時無法使用，請點下方分類瀏覽全部案例。';
+          if (listGrid) listGrid.hidden = false;
+        }
+      }
 
       buttons.forEach((btn) => {
         btn.addEventListener('click', () => {
           const key = btn.dataset.filter || 'all';
-          const label = btn.dataset.label || '';
-          buttons.forEach((b) => {
-            const active = b === btn;
-            b.classList.toggle('is-active', active);
-            b.setAttribute('aria-pressed', active ? 'true' : 'false');
-          });
-          let shown = 0;
-          cards.forEach((card) => {
-            if (key === 'all') {
-              card.hidden = false;
-              shown++;
-            } else {
-              const cats = (card.dataset.categories || '').split(' ').filter(Boolean);
-              const match = cats.includes(key);
-              card.hidden = !match;
-              if (match) shown++;
-            }
-          });
-          if (countEl) {
-            countEl.textContent =
-              key === 'all'
-                ? `顯示 ${shown} 篇臨床治療紀錄`
-                : `顯示 ${shown} 篇「${label}」案例`;
-          }
+          clearSearchMode(key);
         });
       });
+
+      searchClearBtn?.addEventListener('click', () => clearSearchMode('all'));
+      searchEmptyClearBtn?.addEventListener('click', () => clearSearchMode('all'));
+
+      const initialQ = new URLSearchParams(window.location.search).get('q')?.trim() || '';
+      if (initialQ) {
+        void runQuerySearch(initialQ);
+      }
     })();
   </script>
 </Base>

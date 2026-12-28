@@ -303,3 +303,13 @@ console.log(`Verified ${index.length} searchable posts, source links, case conte
 
   console.log('Verified UI polish & positioning: exact copy, 0 AMCT/怕針 on Home/about/llms header, 3+2 specialty order, unified 4-category filters, reading time & progress bar on all 39 posts.');
 }
+
+// --- Home Search Button Plan A verification ---
+{
+  const casesListHtml = await read('cases/index.html');
+  assert(casesListHtml.includes('id="casesSearchBar"'), '/cases/ missing #casesSearchBar.');
+  assert(casesListHtml.includes('id="casesSearchClear"'), '/cases/ missing #casesSearchClear.');
+  assert(casesListHtml.includes('id="casesSearchGrid"'), '/cases/ missing #casesSearchGrid.');
+  assert(casesListHtml.includes('id="casesSearchEmpty"'), '/cases/ missing #casesSearchEmpty.');
+  console.log('Verified Home Search Button Plan A markup on /cases/.');
+}
