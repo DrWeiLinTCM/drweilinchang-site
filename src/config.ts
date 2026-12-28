@@ -1,5 +1,5 @@
 // ============================================================================
-// 📝 全站設定 — 所有您需要填寫的資訊都在這個檔案
+// 全站設定 — 所有您需要填寫的資訊都在這個檔案
 // ============================================================================
 
 export const SITE = {
@@ -15,10 +15,10 @@ export const SITE = {
     backgroundImage: '',
   },
 
-  // === 🩺 主治項目（五欄）===
+  // === 主治項目 ===
   specialties: [
     {
-      icon: '🫁',
+      icon: 'stomach',
       group: '腸胃疾患',
       items: [
         { label: '胃食道逆流', tag: '胃食道逆流' },
@@ -29,7 +29,7 @@ export const SITE = {
       ],
     },
     {
-      icon: '🧠',
+      icon: 'brain',
       group: '自律神經失調',
       items: [
         { label: '失眠', tag: '失眠' },
@@ -41,7 +41,7 @@ export const SITE = {
       ],
     },
     {
-      icon: '🦴',
+      icon: 'spine',
       group: '疼痛治療（腰）',
       items: [
         { label: '腰椎關節病變', tag: '腰椎關節病變' },
@@ -54,7 +54,7 @@ export const SITE = {
       ],
     },
     {
-      icon: '💆',
+      icon: 'neck',
       group: '疼痛治療（頸）',
       items: [
         { label: '手麻／頸椎神經根病變', tag: '頸椎病' },
@@ -65,7 +65,7 @@ export const SITE = {
       ],
     },
     {
-      icon: '💪',
+      icon: 'body',
       group: '疼痛治療（全身）',
       items: [
         { label: '五十肩', tag: '五十肩' },

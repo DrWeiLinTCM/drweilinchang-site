@@ -1,0 +1,64 @@
+---
+interface Props {
+  href: string;
+  title: string;
+  description: string;
+  publishDate: Date;
+  cover?: string;
+  coverAlt?: string;
+  tags?: string[];
+  sectionLabel?: string;
+  dataCategories?: string;
+  dataInitial?: boolean;
+  hidden?: boolean;
+  eager?: boolean;
+}
+
+const {
+  href,
+  title,
+  description,
+  publishDate,
+  cover,
+  coverAlt,
+  tags = [],
+  sectionLabel = '臨床醫案',
+  dataCategories,
+  dataInitial,
+  hidden = false,
+  eager = false,
+} = Astro.props;
+
+const primaryTag = tags[0] || sectionLabel;
+const fmtDate = (d: Date) =>
+  d.toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
+---
+<article
+  class="post-card"
+  data-categories={dataCategories}
+  data-initial={dataInitial ? 'true' : undefined}
+  hidden={hidden}
+>
+  <a href={href} class="post-card__media-link" tabindex="-1" aria-hidden="true">
+    {cover ? (
+      <div class="post-card__media">
+        <img src={cover} alt={coverAlt || title} class="post-card__cover" loading={eager ? "eager" : "lazy"} decoding="async" />
+      </div>
+    ) : (
+      <div class="post-card__media post-card__media--typo">
+        <span class="post-card__typo-tag">{primaryTag}・{sectionLabel}</span>
+        <span class="post-card__typo-title">{title}</span>
+        <span class="post-card__typo-line"></span>
+      </div>
+    )}
+  </a>
+  <div class="post-card__body">
+    <div class="post-card__meta">
+      <span class="cat-pill">{primaryTag}</span>
+      <time class="post-card__date" datetime={publishDate.toISOString().slice(0, 10)}>{fmtDate(publishDate)}</time>
+    </div>
+    <h3 class="post-card__title"><a href={href}>{title}</a></h3>
+    <p class="post-card__desc">{description}</p>
+    <a href={href} class="post-card__link">閱讀更多<span aria-hidden="true"> →</span></a>
+  </div>
+</article>

@@ -222,3 +222,27 @@ console.log(`Verified ${index.length} searchable posts, source links, case conte
   }
   console.log('Verified SEO/AIEO: llms.txt, llms-full.txt, robots.txt AI crawlers, default OG image, social tags, Physician/MedicalWebPage/BreadcrumbList JSON-LD, related posts.');
 }
+
+// --- Plan A UI Redesign verification ---
+{
+  const forbiddenEmojis = ['🫁', '🧠', '🦴', '💆', '💪', '📍', '🕐', '🕒', '📋', '📖', '🩹'];
+  for (const page of ['index.html', 'cases/index.html', 'articles/index.html', 'about/index.html']) {
+    const html = await read(page);
+    for (const em of forbiddenEmojis) {
+      assert(!html.includes(em), `Forbidden system emoji ${em} found in ${page}`);
+    }
+  }
+  const initialCardMatches = home.match(/data-initial="true"/g) || [];
+  assert.equal(initialCardMatches.length, 6, `Home must show 6 initial latest case cards, got ${initialCardMatches.length}`);
+  assert((home.match(/class="filter-pill/g) || []).length >= 4, 'Home must have category filter buttons.');
+  assert((home.match(/class="hero-chip"/g) || []).length >= 5, 'Home must have popular symptom chips.');
+
+  const casesListHtml = await read('cases/index.html');
+  assert(casesListHtml.includes('post-card__media--typo'), 'Coverless cases must render editorial typographic cover.');
+
+  for (const item of index) {
+    const html = await read(`${item.url.slice(1)}index.html`);
+    assert(html.includes('aria-label="麵包屑導覽"'), `Missing breadcrumb nav on ${item.url}`);
+  }
+  console.log('Verified Plan A UI redesign: 0 system emojis, 6 initial home cards, category filters, symptom chips, editorial covers, breadcrumbs on all 39 posts.');
+}
